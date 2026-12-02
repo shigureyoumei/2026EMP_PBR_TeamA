@@ -62,3 +62,16 @@
 **Enter** 开始实验，**Esc** 结束，**R** 在暂停时重置鱼群，**H** 显示或隐藏操作面板。鼠标从校正后的画面反算瞄准射线，左键发网，**Tab** 切换玩家。运行期间两位玩家的准星会一起经过投影校正。
 
 `Assets/PBR/Resources/PBRLargeSpace` 含样例的屏幕模型、融合遮罩和从 `DistortedDrawerLS.prefab` 转出的 12 路参数。Unity 6 URP 根据固定观察点生成单目墙面与地面画面，并在对应投影通道应用遮罩。现场应以当前屏幕几何、标定参数和通道映射为准。旧样例的双眼立体驱动、OptiTrack 头部追踪和跨电脑帧同步需另外接入。两台电脑分别运行 A、B 会各自模拟一份鱼群，互动展示应采用同一进程的双屏输出，或由现场系统分配同一画面源。
+
+### 四设备 IMU 输入
+
+在 EMP 电脑双击 `Start EMP IMU.cmd`。单屏联调时可用 `./PBRLargeSpace.exe -pbr-large-space preview -pbr-imu`。Unity 编辑器里，在 `Experiment 360` 的 `Participant Input` 上勾选 **Enable Imu In Editor** 后进入播放。
+
+| 参与者 | 头部朝向 | 发网按钮 | 正面校准 |
+|---|---|---|---|
+| A | `IMU1` / UDP 9000 | `IMUBTN1` / UDP 9002 | `F1` |
+| B | `IMU2` / UDP 9004 | `IMUBTN2` / UDP 9006 | `F2` |
+
+设备和电脑接入同一局域网，接收器使用 UDP 9001 自动发现设备。开始前让两位参与者各自面朝实验正前方，再按对应的校准键。IMU 模式用头部朝向瞄准，控制器按钮发网。某位参与者的头部或按钮断线时，该参与者的发网暂停。`Player.log` 中的 `PBR IMU participant` 记录两组设备的连接状态。
+
+本机联调可运行 `python Tools/imu_device_simulator.py`。如本机广播无法到达模拟器，可在编辑器中把 `Assets/PBR/Resources/PBRImuInput.prefab` 的四个接收器 `Device Ip` 临时设为 `127.0.0.1`，试完恢复为空。协议和设备排查见 [IMU 联调说明](../README_IMU_DEVICE.md)。

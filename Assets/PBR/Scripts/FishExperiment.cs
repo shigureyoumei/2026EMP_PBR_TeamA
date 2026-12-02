@@ -140,7 +140,8 @@ namespace PBR
                 }
                 Assist(f, now, dt, visible);
             }
-            for (int p = 0; p < 2; p++) if (input.ConsumeShot(p,out var shotRay)) Shoot(p, now,shotRay);
+            for (int p = 0; p < 2; p++)
+                while (input.ConsumeShot(p, out var shotRay)) Shoot(p, now, shotRay);
             if (now >= nextSample)
             {
                 if (now - nextSample > 2.0 / config.sampleHz) log.Event(now, "sample_late");

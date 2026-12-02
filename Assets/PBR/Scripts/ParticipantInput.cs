@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,10 +9,11 @@ namespace PBR
         public readonly float[] Yaw = { -15, 15 };
         public readonly float[] Pitch = { 0, 0 };
         public readonly string[] Source = { "desktop", "desktop" };
-        readonly bool[] shots = new bool[2];
+        readonly int[] shots = new int[2];
         readonly Ray[] shotRays=new Ray[2];
         readonly float[] rawYaw = new float[2], offset = new float[2];
         readonly double[] received = { -999, -999 };
+        [SerializeField] bool enableImuInEditor;
         public int Selected { get; private set; }
         public bool DesktopInput = true;
         public Vector3 Origin = new Vector3(0, 3, -6);
@@ -19,22 +21,59 @@ namespace PBR
         internal LargeSpaceProjection LargeSpace { get; set; }
         public bool Valid(int player) => Source[player] == "desktop" || Time.realtimeSinceStartupAsDouble - received[player] < .5;
         public Ray Aim(int player) => new Ray(Origin, Quaternion.Euler(-Pitch[player], Yaw[player], 0) * Vector3.forward);
-        // Adapter boundary: call these methods on Unity's main thread. Hardware transport is intentionally separate.
+
+        void Start()
+        {
+            if ((Application.isEditor && enableImuInEditor) || Array.IndexOf(Environment.GetCommandLineArgs(), "-pbr-imu") >= 0)
+                ImuParticipantInput.Attach(this);
+        }
+
+        // The external and IMU adapters submit input on Unity's main thread.
         public void SubmitOrientation(int player, float yawDegrees, float pitchDegrees = 0)
         {
-            if (player < 0 || player > 1 || float.IsNaN(yawDegrees) || float.IsInfinity(yawDegrees) ||
-                float.IsNaN(pitchDegrees) || float.IsInfinity(pitchDegrees)) return;
+            if (player >= 0 && player < 2) ApplyOrientation(player, yawDegrees, pitchDegrees, offset[player], "external");
+        }
+
+        internal void SubmitImuOrientation(int player, Vector3 forward)
+        {
+            float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            float pitch = Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            ApplyOrientation(player, yaw, pitch, 0f, "imu");
+        }
+
+        void ApplyOrientation(int player, float yawDegrees, float pitchDegrees, float referenceYaw, string source)
+        {
+            if (!float.IsFinite(yawDegrees) || !float.IsFinite(pitchDegrees)) return;
             rawYaw[player] = yawDegrees;
-            Yaw[player] = Mathf.DeltaAngle(offset[player], yawDegrees);
+            Yaw[player] = Mathf.DeltaAngle(referenceYaw, yawDegrees);
             Pitch[player] = Mathf.Clamp(pitchDegrees, -70, 70);
-            Source[player] = "external";
+            Source[player] = source;
             received[player] = Time.realtimeSinceStartupAsDouble;
         }
+
+        internal void MarkImuUnavailable(int player)
+        {
+            Source[player] = "imu";
+            received[player] = double.NegativeInfinity;
+        }
+
         public void CalibrateForward(int player) { if (player >= 0 && player < 2) { offset[player] = rawYaw[player]; Yaw[player] = 0; } }
-        public void SubmitButton(int player) { if (player >= 0 && player < 2){ shots[player] = true;shotRays[player]=Aim(player);} }
-        public bool ConsumeShot(int player) { bool value = shots[player]; shots[player] = false; return value; }
+        public void SubmitButton(int player) { if (player >= 0 && player < 2){ shots[player] = 1;shotRays[player]=Aim(player);} }
+
+        internal void SubmitImuButtons(int player, int count)
+        {
+            shots[player] += count;
+            shotRays[player] = Aim(player);
+        }
+
+        public bool ConsumeShot(int player)
+        {
+            if (shots[player] == 0) return false;
+            shots[player]--;
+            return true;
+        }
         public bool ConsumeShot(int player,out Ray ray){ray=shotRays[player];return ConsumeShot(player);}
-        public void ClearShots() { shots[0] = shots[1] = false; }
+        public void ClearShots() { shots[0] = shots[1] = 0; }
         public bool TryPointerRay(Vector2 position,out Ray ray)
         {
             if (LargeSpace) return LargeSpace.TryPointerRay(position, Mouse.current?.displayIndex.ReadValue() ?? 0, out ray);

@@ -7,5 +7,5 @@ if not exist "PBRLargeSpace.exe" (
     popd
     exit /b 1
 )
-start "" "%~dp0PBRLargeSpace.exe" -pbr-large-space emp -screen-fullscreen 1
+start "" "%~dp0PBRLargeSpace.exe" -pbr-large-space emp -screen-fullscreen 1 %*
 popd
