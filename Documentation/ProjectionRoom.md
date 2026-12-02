@@ -74,4 +74,6 @@
 
 设备和电脑接入同一局域网，接收器使用 UDP 9001 自动发现设备。开始前让两位参与者各自面朝实验正前方，再按对应的校准键。IMU 模式用头部朝向瞄准，控制器按钮发网。某位参与者的头部或按钮断线时，该参与者的发网暂停。`Player.log` 中的 `PBR IMU participant` 记录两组设备的连接状态。
 
+头部 IMU 连上后，按 Enter 前就能看到准星。A 是较短的橙色十字，B 是较长的青色十字，两侧的字母可用于区分重叠的准星。
+
 本机联调可运行 `python Tools/imu_device_simulator.py`。如本机广播无法到达模拟器，可在编辑器中把 `Assets/PBR/Resources/PBRImuInput.prefab` 的四个接收器 `Device Ip` 临时设为 `127.0.0.1`，试完恢复为空。协议和设备排查见 [IMU 联调说明](../README_IMU_DEVICE.md)。

@@ -6,7 +6,9 @@ namespace PBR
     {
         public FishExperiment experiment;
         public string fishLegend = "A  ORANGE     B  CYAN     IGNORE  GREY     WHITE DOT  TRANSFERABLE";
-        GUIStyle title, text, small;
+        GUIStyle title, text, small, reticleLabel;
+        static readonly Color[] ReticleColors = { new Color(1, .56f, .18f), new Color(.15f, .86f, 1) };
+        static readonly Color ReticleOutline = new Color(.02f, .03f, .04f);
         readonly string[] conditions = { "1  FIXED ROLE", "2  SHARED ROLE", "3  OWNER CUE", "4  ADAPTIVE HANDOFF" };
         void OnGUI()
         {
@@ -16,6 +18,8 @@ namespace PBR
                 title = new GUIStyle(GUI.skin.label) { fontSize = 25, fontStyle = FontStyle.Bold };
                 text = new GUIStyle(GUI.skin.label) { fontSize = 16 };
                 small = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
+                reticleLabel = new GUIStyle(GUI.skin.label)
+                    { fontSize = 19, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             }
             float scale = Mathf.Max(.6f, Screen.height / 900f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, Vector3.one * scale);
@@ -45,8 +49,13 @@ namespace PBR
                     GUI.color = p == 0 ? new Color(1,.65f,.25f) : new Color(.3f,.9f,1);
                     GUI.Label(new Rect(25 + p * 460, height - 83, 455, 26), (p == 0 ? "A" : "B") + "  " + experiment.input.Yaw[p].ToString("F0") + " deg  " + (experiment.input.Valid(p) ? experiment.input.Source[p] : "INPUT STALE") + (experiment.input.Selected == p ? "  [MOUSE]" : ""), text);
                     if (experiment.Elapsed < experiment.CueUntil[p]) GUI.Label(new Rect(25 + p * 460, height - 51, 455, 30), experiment.Cue[p], text);
-                    DrawReticle(p, scale);
                 }
+                GUI.color = Color.white;
+            }
+            if (experiment.input && (experiment.Running || !experiment.input.DesktopInput))
+            {
+                DrawReticle(1, scale);
+                DrawReticle(0, scale);
                 GUI.color = Color.white;
             }
             GUI.Label(new Rect(26, height - 24, width - 52, 23), "PROTOTYPE / PILOT ONLY     Head direction is not eye gaze     Wrong " + experiment.Wrong + (experiment.config.persistentSchool ? "  Fish " + experiment.Fish.Count + " (including hidden) / "+(netMode?"net catches remove fish":"hits retain fish") : "  Missed " + experiment.Missed), small);
@@ -54,18 +63,36 @@ namespace PBR
         }
         void DrawReticle(int player, float scale)
         {
-            Vector3 pos = experiment.input.Aim(player).GetPoint(20);
-            foreach (var camera in experiment.input.Cameras)
+            var input = experiment.input;
+            if (!input.Valid(player) || input.Cameras == null) return;
+            Vector3 pos = input.Aim(player).GetPoint(20);
+            foreach (var camera in input.Cameras)
             {
                 if (!camera || !camera.isActiveAndEnabled) continue;
                 Vector3 view = camera.WorldToViewportPoint(pos);
                 if (view.z <= 0 || view.x < 0 || view.x > 1 || view.y < 0 || view.y > 1) continue;
                 Vector3 pixel = camera.WorldToScreenPoint(pos);
                 float x = pixel.x / scale, y = (Screen.height - pixel.y) / scale;
-                GUI.DrawTexture(new Rect(x - 10, y - 1, 20, 2), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(x - 1, y - 10, 2, 20), Texture2D.whiteTexture);
-                GUI.Label(new Rect(x + 12, y - 12, 25, 25), player == 0 ? "A" : "B", text);
+                float radius = player == 0 ? 15 : 24;
+                DrawReticleBars(x, y, radius, 3, ReticleOutline);
+                DrawReticleBars(x, y, radius - 1, 1.5f, ReticleColors[player]);
+
+                var label = new Rect(x + (player == 0 ? 18 : -44), y - 23, 23, 22);
+                GUI.color = ReticleOutline;
+                GUI.DrawTexture(label, Texture2D.whiteTexture);
+                GUI.color = ReticleColors[player];
+                GUI.Label(label, player == 0 ? "A" : "B", reticleLabel);
             }
+        }
+
+        static void DrawReticleBars(float x, float y, float radius, float halfWidth, Color color)
+        {
+            const float gap = 4;
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(x - radius, y - halfWidth, radius - gap, 2 * halfWidth), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x + gap, y - halfWidth, radius - gap, 2 * halfWidth), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - halfWidth, y - radius, 2 * halfWidth, radius - gap), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - halfWidth, y + gap, 2 * halfWidth, radius - gap), Texture2D.whiteTexture);
         }
     }
 }

@@ -343,7 +343,8 @@ namespace PBR
         Vector4 Reticle(int player)
         {
             Vector3 direction = input.Aim(player).direction;
-            return new Vector4(direction.x, direction.y, direction.z, experiment.Running && input.Valid(player) ? 1 : 0);
+            bool visible = input.Valid(player) && (experiment.Running || !input.DesktopInput);
+            return new Vector4(direction.x, direction.y, direction.z, visible ? 1 : 0);
         }
 
         internal bool TryPointerRay(Vector2 point, int display, out Ray ray)
