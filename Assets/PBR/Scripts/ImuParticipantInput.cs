@@ -13,6 +13,7 @@ namespace PBR
         {
             public ImuUdpReceiver head;
             public ImuUdpReceiver button;
+            internal Vector2 referenceAim;
             internal int pendingPresses;
             internal bool headConnected;
             internal bool buttonConnected;
@@ -57,6 +58,7 @@ namespace PBR
             for (int i = 0; i < players.Length; i++)
             {
                 var pair = players[i];
+                pair.referenceAim = Vector2.zero;
                 input.MarkImuUnavailable(i);
                 pair.button.ButtonDown += pair.QueuePress;
                 pair.head.enabled = true;
@@ -94,8 +96,8 @@ namespace PBR
         {
             if (active != this) return;
             var keyboard = Keyboard.current;
-            if (keyboard?.f1Key.wasPressedThisFrame == true) RecenterHead(0);
-            if (keyboard?.f2Key.wasPressedThisFrame == true) RecenterHead(1);
+            bool recenterA = keyboard?.f1Key.wasPressedThisFrame == true;
+            bool recenterB = keyboard?.f2Key.wasPressedThisFrame == true;
 
             for (int i = 0; i < players.Length; i++)
             {
@@ -109,7 +111,7 @@ namespace PBR
                 pair.buttonConnected = buttonConnected;
 
                 if (headConnected)
-                    input.SubmitImuOrientation(i, pair.head.Rotation * Vector3.forward);
+                    UpdateHead(i, pair, i == 0 ? recenterA : recenterB);
                 else
                     input.MarkImuUnavailable(i);
 
@@ -121,11 +123,21 @@ namespace PBR
             }
         }
 
-        void RecenterHead(int player)
+        void UpdateHead(int player, PlayerDevices pair, bool recenter)
         {
-            if (!Connected(players[player].head)) return;
-            players[player].head.Recenter();
-            Debug.Log($"PBR IMU participant {player + 1}: head recentered.", this);
+            if (recenter) pair.head.Recenter();
+
+            Vector3 forward = pair.head.Rotation * Vector3.forward;
+            var aim = new Vector2(Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg,
+                Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg);
+            if (recenter)
+            {
+                // The receiver zeroes yaw. Save both angles from the same sample for a fixed aiming center.
+                pair.referenceAim = aim;
+                Debug.Log($"PBR IMU participant {player + 1}: head recentered.", this);
+            }
+            Vector2 relativeAim = aim - pair.referenceAim;
+            input.SubmitImuOrientation(player, relativeAim.x, relativeAim.y);
         }
 
         static bool Connected(ImuUdpReceiver receiver) => receiver.isActiveAndEnabled && receiver.IsConnected;

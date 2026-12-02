@@ -34,12 +34,8 @@ namespace PBR
             if (player >= 0 && player < 2) ApplyOrientation(player, yawDegrees, pitchDegrees, offset[player], "external");
         }
 
-        internal void SubmitImuOrientation(int player, Vector3 forward)
-        {
-            float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
-            float pitch = Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg;
-            ApplyOrientation(player, yaw, pitch, 0f, "imu");
-        }
+        internal void SubmitImuOrientation(int player, float yawDegrees, float pitchDegrees) =>
+            ApplyOrientation(player, yawDegrees, pitchDegrees, 0f, "imu");
 
         void ApplyOrientation(int player, float yawDegrees, float pitchDegrees, float referenceYaw, string source)
         {
