@@ -137,7 +137,8 @@ namespace PBR
                 Debug.Log($"PBR IMU participant {player + 1}: head recentered.", this);
             }
             Vector2 relativeAim = aim - pair.referenceAim;
-            input.SubmitImuOrientation(player, relativeAim.x, relativeAim.y);
+            // The EMP headsets report pitch opposite to the reticle's vertical direction.
+            input.SubmitImuOrientation(player, relativeAim.x, -relativeAim.y);
         }
 
         static bool Connected(ImuUdpReceiver receiver) => receiver.isActiveAndEnabled && receiver.IsConnected;
