@@ -55,7 +55,7 @@
 | `./PBRLargeSpace.exe -pbr-large-space a` | 将样例前六路铺满主显示器 |
 | `./PBRLargeSpace.exe -pbr-large-space b` | 将样例后六路铺满主显示器 |
 | `./PBRLargeSpace.exe -pbr-large-space dual` | 同一进程将 A、B 两组送到显示器 0、1。检测到一个显示器时进入预览 |
-| `./PBRLargeSpace.exe -pbr-large-space emp` | 按现场映射输出六屏，每屏四格。两个眼位使用同一个单目画面。识别不到六个显示输出时进入预览 |
+| `./PBRLargeSpace.exe -pbr-large-space emp` | 按现场映射和每台投影机的物理焦距输出六屏，每屏四格。两个眼位使用同一个单目画面。识别不到六个显示输出时进入预览 |
 
 每组按样例视口顺序横排。正式输出时使用现场要求的桌面分辨率和显示器顺序。正式模式每路按样例遮罩的 1400 × 1050 像素渲染，预览使用一半分辨率，可用 `-pbr-large-space-channel-width 1280` 按相同比例调整。固定物理视点取自样例 `scene.unity` 的 ObserverLS，为 `(0, 1.7, -0.1)` 米。可用 `-pbr-large-space-eye "0,1.6,0"` 临时覆盖。虚拟海底视点仍由场景里的 Projection Room 设置。
 

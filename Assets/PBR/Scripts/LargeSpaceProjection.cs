@@ -40,6 +40,9 @@ namespace PBR
             { 2, 3 }, { 6, 7 }, { 8, 9 }, { 0, 1 }, { 4, 11 }, { 10, 5 }
         };
 
+        // Site lens settings in projector index order, from the same EMP reference.
+        static readonly float[] EmpFocalLengths = { 53, 53, 50, 45, 25, 25, 51.8f, 56, 56.3f, 55, 25, 25 };
+
         enum OutputMode { Preview, A, B, Dual, Emp }
 
         sealed class Output
@@ -246,7 +249,7 @@ namespace PBR
                 {
                     int projector = EmpProjectors[display, column];
                     string name = $"EMP projector {projector}";
-                    var (camera, mask) = CreateProjector(calibration.channels[projector], name, size, layer);
+                    var (camera, mask) = CreateProjector(calibration.channels[projector], name, size, layer, EmpFocalLengths[projector]);
                     // Use the site's exact normalized viewports. Both eye slots share the mono view.
                     float x = column == 0 ? .1354167f : .5f;
                     AddOutput(name + " right eye slot", parent, display, new Rect(x, .5f, .3645833f, .4861111f), camera, mask);
@@ -255,7 +258,8 @@ namespace PBR
             }
         }
 
-        (Camera camera, Texture2D mask) CreateProjector(LargeSpaceCalibration.Channel channel, string name, Vector2Int size, int layer)
+        (Camera camera, Texture2D mask) CreateProjector(LargeSpaceCalibration.Channel channel, string name, Vector2Int size,
+            int layer, float empFocalLength = 0)
         {
             var mask = Resources.Load<Texture2D>(LargeSpaceCalibration.ResourcePath + "Masks/" + channel.mask);
             if (!mask) throw new InvalidOperationException($"Missing blend mask '{channel.mask}' for {name}.");
@@ -265,7 +269,8 @@ namespace PBR
             camera.cullingMask = 1 << layer;
             camera.useOcclusionCulling = false;
             camera.targetTexture = CreateTexture(name, size.x, size.y);
-            channel.Configure(camera);
+            camera.aspect = (float)size.x / size.y;
+            channel.Configure(camera, empFocalLength);
             return (camera, mask);
         }
 
